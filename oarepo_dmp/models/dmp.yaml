@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
+# SPDX-License-Identifier: MIT
+
+DMPRecord:
+  type: object
+  properties:
+    is_data_management_plan:
+      type: boolean
+      dump_only: true
+      required: true
+    community_id:
+      type: keyword
+      required: true
+      marshmallow_validate:
+        - [marshmallow.validate.Regexp, ['\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z']]
+
+DMPMetadata:
+  type: object
+  marshmallow_schema_mixins:
+    - oarepo_dmp.services.schema.DMPMetadataValidation
+  properties:
+    title:
+      type: RDMTitle
+      required: true
+    description:
+      type: RDMDescription
+      marshmallow_field_class: marshmallow_utils.fields.SanitizedHTML
+    resource_type:
+      type: RDMResourceType
+      required: true
+    creators:
+      type: RDMCreators
+      required: true
+      min_items: 1
+    publication_date:
+      type: RDMPublicationDate
+    publisher:
+      type: RDMPublisher
+    related_resources:
+      type: array
+      required: true
+      min_items: 1
+      items:
+        type: DMPRelatedResource
+
+DMPRelatedResource:
+  type: object
+  marshmallow_schema_mixins:
+    - oarepo_dmp.services.schema.DMPRelatedResourceValidation
+  properties:
+    resource_type:
+      type: RDMResourceType
+      required: true
+    relation_type:
+      type: vocabulary
+      vocabulary-type: relationtypes
+      required: true
+    title:
+      type: RDMTitle
+      required: true
+    description:
+      type: RDMDescription
+      marshmallow_field_class: marshmallow_utils.fields.SanitizedHTML
+    creators:
+      type: RDMCreators
+    contributors:
+      type: RDMContributors
+    publisher:
+      type: RDMPublisher
+    publication_date:
+      type: RDMPublicationDate
+    additional_titles:
+      type: RDMAdditionalTitles
+    additional_descriptions:
+      type: RDMAdditionalDescriptions
+    identifiers:
+      type: RDMRecordIdentifiers
+    dates:
+      type: RDMDates
+    locations:
+      type: RDMLocations
+    subjects:
+      type: RDMSubjects
+    funding:
+      type: RDMFundings
+    rights:
+      type: RDMRights
+    languages:
+      type: RDMLanguages
+    version:
+      type: RDMRecordVersion
+    iri:
+      type: keyword
+    resource_url:
+      type: keyword

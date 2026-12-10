@@ -5,18 +5,36 @@
 
 from __future__ import annotations
 
+from invenio_records.systemfields import ConstantField
+from oarepo_model import from_yaml
 from oarepo_model.api import model
-from oarepo_model.customizations import AddEntryPoint
+from oarepo_model.customizations import AddClassField, AddEntryPoint, AddServiceComponent
 from oarepo_rdm.model.presets import rdm_minimal_preset
+
+from .services.components import DMPCommunityComponent
+from .services.config import RequiredDMPPIDs
 
 dmp_model = model(
     "dmp",
     description="Data management plans",
     version="1.0.0",
     presets=[rdm_minimal_preset],
-    metadata_type="RDMMinimalMetadata",
+    types=[from_yaml("models/dmp.yaml", __file__)],
+    metadata_type="DMPMetadata",
+    record_type="DMPRecord",
     configuration={"records_alias_enabled": False},
     customizations=[
+        AddClassField("Record", "is_data_management_plan", ConstantField(value=True)),
+        AddClassField("Draft", "is_data_management_plan", ConstantField(value=True)),
+        AddServiceComponent(DMPCommunityComponent),
+        AddClassField("RecordServiceConfig", "pids_required", RequiredDMPPIDs()),
+        AddClassField(
+            "RecordServiceConfig",
+            "parent_pids_required",
+            RequiredDMPPIDs("RDM_PARENT_PERSISTENT_IDENTIFIERS"),
+        ),
+        # Community resources supply the links for DMP results.
+        AddClassField("RecordServiceConfig", "links_item", {}),
         # The installed package supplies its own extension and community API blueprint.
         AddEntryPoint("invenio_base.apps", "dmp", None),
         AddEntryPoint("invenio_base.api_apps", "dmp", None),
