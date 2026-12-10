@@ -34,5 +34,8 @@ oarepo_dmp = "oarepo_dmp.ext:OARepoDMP"
 [project.entry-points."invenio_base.api_blueprints"]
 oarepo_dmp = "oarepo_dmp.resources:create_api_blueprint"
 
+[project.entry-points."oarepo.fixtures"]
+dmp-vocabularies = "oarepo_dmp.fixtures:DMPVocabularyFixture"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
