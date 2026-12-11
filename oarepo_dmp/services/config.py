@@ -7,12 +7,20 @@ from __future__ import annotations
 
 from typing import Any, override
 
-from invenio_rdm_records.services.customizations import FromConfigRequiredPIDs
+from invenio_rdm_records.services.customizations import FromConfigPIDsProviders, FromConfigRequiredPIDs
+
+
+class DMPPIDProviders(FromConfigPIDsProviders):
+    """Use repository PID providers other than the ARK provider for ordinary records."""
+
+    @override
+    def __get__(self, obj: Any, objtype: type | None = None) -> dict[str, Any]:
+        return {scheme: providers for scheme, providers in super().__get__(obj, objtype).items() if scheme != "ark"}
 
 
 class RequiredDMPPIDs(FromConfigRequiredPIDs):
-    """Use the instance's PID configuration with optional DOI for plans."""
+    """Keep DOI optional and exclude ARK from the required schemes for plans."""
 
     @override
     def __get__(self, obj: Any, objtype: type | None = None) -> list[str]:
-        return [scheme for scheme in super().__get__(obj, objtype) if scheme != "doi"]
+        return [scheme for scheme in super().__get__(obj, objtype) if scheme not in {"ark", "doi"}]

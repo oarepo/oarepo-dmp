@@ -6,12 +6,14 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
 from invenio_access.permissions import system_identity
 from invenio_db.uow import UnitOfWork
 from invenio_rdm_records.fixtures import FixturesEngine
+from invenio_rdm_records.proxies import current_rdm_records_service
 from invenio_rdm_records.services.schemas.metadata import MetadataSchema
 from invenio_search.utils import build_alias_name
 from invenio_vocabularies.proxies import current_service as vocabularies
@@ -51,6 +53,24 @@ def plan_data() -> dict[str, Any]:
 def dmp_service(appctx: Flask) -> Any:
     """Use the service registered by the installed Flask extension."""
     return appctx.extensions["dmp"].records_service
+
+
+@pytest.fixture
+def ark_provider(appctx: Flask, monkeypatch: pytest.MonkeyPatch) -> Mock:
+    """Simulate a repository requiring ARKs from its ordinary record services."""
+    provider = Mock()
+    provider.name = "ark"
+    provider.validate.return_value = (
+        False,
+        [{"field": "pids.ark", "messages": ["DmpDraft does not belong to a service using ARKs"]}],
+    )
+    ark_config = {"providers": ["ark"], "required": True, "is_enabled": lambda _app: True}
+    for config_prefix in ("RDM", "RDM_PARENT"):
+        schemes_key = f"{config_prefix}_PERSISTENT_IDENTIFIERS"
+        providers_key = f"{config_prefix}_PERSISTENT_IDENTIFIER_PROVIDERS"
+        monkeypatch.setitem(appctx.config, schemes_key, {**appctx.config[schemes_key], "ark": ark_config})
+        monkeypatch.setitem(appctx.config, providers_key, [*appctx.config[providers_key], provider])
+    return provider
 
 
 @pytest.mark.parametrize("empty_creators", [False, True])
@@ -118,6 +138,7 @@ def test_published_plan_round_trip(
     search_clear: Any,
     dmp_service: Any,
     plan_data: dict[str, Any],
+    ark_provider: Mock,
 ) -> None:
     """Initialize the fixture twice, then publish, read and index a DMP."""
     vocabularies.create_type(system_identity, "relationtypes", "rlt")
@@ -148,6 +169,12 @@ def test_published_plan_round_trip(
         uow.commit()
     result = dmp_service.read(system_identity, published.id)
 
+    ark_provider.validate.assert_not_called()
+    assert "ark" not in result.data["pids"]
+    assert "ark" not in result.data["parent"].get("pids", {})
+    assert "ark" not in dmp_service.config.pids_providers
+    assert "ark" not in dmp_service.config.parent_pids_providers
+    assert "ark" in current_rdm_records_service.config.pids_required
     assert result.data["community_id"] == plan_data["community_id"]
     detail = DataManagementPlanSchema().dump(result.data)
     assert detail["is_data_management_plan"] is True

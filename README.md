@@ -2,6 +2,8 @@
 
 OARepo DMP provides a record model for community data management plans.
 
+Plans support an optional DOI through the instance's configured DOI providers. The DMP service excludes the `ark` scheme, including on instances that require ARKs for ordinary records.
+
 ## Initialize an instance
 
 Install `oarepo-dmp` in the instance's Python environment and initialize the database tables and search indices for the new model using the instance's usual OARepo setup. The normal `invenio rdm-records fixtures` command loads the `template` term along with the instance's other RDM data.

@@ -12,7 +12,7 @@ from oarepo_model.customizations import AddClassField, AddEntryPoint, AddService
 from oarepo_rdm.model.presets import rdm_minimal_preset
 
 from .services.components import DMPCommunityComponent
-from .services.config import RequiredDMPPIDs
+from .services.config import DMPPIDProviders, RequiredDMPPIDs
 
 dmp_model = model(
     "dmp",
@@ -27,7 +27,13 @@ dmp_model = model(
         AddClassField("Record", "is_data_management_plan", ConstantField(value=True)),
         AddClassField("Draft", "is_data_management_plan", ConstantField(value=True)),
         AddServiceComponent(DMPCommunityComponent),
+        AddClassField("RecordServiceConfig", "pids_providers", DMPPIDProviders()),
         AddClassField("RecordServiceConfig", "pids_required", RequiredDMPPIDs()),
+        AddClassField(
+            "RecordServiceConfig",
+            "parent_pids_providers",
+            DMPPIDProviders("RDM_PARENT_PERSISTENT_IDENTIFIERS", "RDM_PARENT_PERSISTENT_IDENTIFIER_PROVIDERS"),
+        ),
         AddClassField(
             "RecordServiceConfig",
             "parent_pids_required",
