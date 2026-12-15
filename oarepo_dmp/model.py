@@ -8,11 +8,12 @@ from __future__ import annotations
 from invenio_records.systemfields import ConstantField
 from oarepo_model import from_yaml
 from oarepo_model.api import model
-from oarepo_model.customizations import AddClassField, AddEntryPoint, AddServiceComponent
+from oarepo_model.customizations import AddClassField, AddEntryPoint, AddServiceComponent, PrependMixin
 from oarepo_rdm.model.presets import rdm_minimal_preset
 
 from .services.components import DMPCommunityComponent
-from .services.config import DMPPIDProviders, RequiredDMPPIDs
+from .services.config import DMP_DETAIL_LINK, DMPPIDProviders, RequiredDMPPIDs
+from .services.permissions import DMPCommunityPermissions
 
 dmp_model = model(
     "dmp",
@@ -27,6 +28,7 @@ dmp_model = model(
         AddClassField("Record", "is_data_management_plan", ConstantField(value=True)),
         AddClassField("Draft", "is_data_management_plan", ConstantField(value=True)),
         AddServiceComponent(DMPCommunityComponent),
+        PrependMixin("PermissionPolicy", DMPCommunityPermissions),
         AddClassField("RecordServiceConfig", "pids_providers", DMPPIDProviders()),
         AddClassField("RecordServiceConfig", "pids_required", RequiredDMPPIDs()),
         AddClassField(
@@ -39,8 +41,12 @@ dmp_model = model(
             "parent_pids_required",
             RequiredDMPPIDs("RDM_PARENT_PERSISTENT_IDENTIFIERS"),
         ),
-        # Community resources supply the links for DMP results.
-        AddClassField("RecordServiceConfig", "links_item", {}),
+        # RDM's PID providers use the landing-page link when registering a PID.
+        AddClassField(
+            "RecordServiceConfig",
+            "links_item",
+            {"self": DMP_DETAIL_LINK, "self_html": DMP_DETAIL_LINK, "parent_html": DMP_DETAIL_LINK},
+        ),
         # The installed package supplies its own extension and community API blueprint.
         AddEntryPoint("invenio_base.apps", "dmp", None),
         AddEntryPoint("invenio_base.api_apps", "dmp", None),

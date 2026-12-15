@@ -17,6 +17,40 @@ invenio communities custom-fields init -f data_management_plans
 
 The vocabulary fixture adds `relationtypes/template` if needed. DataCite export uses `metadata.related_identifiers`. Dataset templates are stored in `metadata.related_resources` and have no DataCite relation type.
 
+## Use the community API
+
+Use the community UUID or slug in the URL. The collection returns visible plans in `hits.hits` and their count in `hits.total`. Change `page` or `size` to request another page.
+
+If the local development certificate is issued for `localhost`, set `REPO_URL=https://localhost:5000`. Pass `--cacert` with the certificate path to each `curl` command. From the repository instance directory, that can be `--cacert docker/development.crt`.
+
+```bash
+collection="$REPO_URL/api/communities/$COMMUNITY_ID/data-management-plans"
+curl --fail-with-body "$collection?page=1&size=25"
+curl --fail-with-body "$collection/$DMP_ID"
+```
+
+To create a plan, send a JSON body with a token for a user who can edit the community. The server publishes the plan, appends the ID to `custom_fields.data_management_plans`, and returns `201 Created` with the canonical detail URL in `Location`.
+
+```bash
+curl --fail-with-body --include --header "Authorization: Bearer $REPO_TOKEN" \
+  --json @- "$collection" <<'JSON'
+{
+  "metadata": {
+    "title": "Local DMP test",
+    "description": "Retention and preservation of measurement data.",
+    "creators": [{"person_or_org": {"type": "organizational", "name": "Research group"}}],
+    "related_resources": [
+      {
+        "title": "Measurement dataset",
+        "resource_type": {"id": "dataset"},
+        "relation_type": {"id": "template"}
+      }
+    ]
+  }
+}
+JSON
+```
+
 ## Verify the model in a local instance
 
 In `invenio shell`, replace `<community UUID>` with the UUID of an existing development community. This publishes a DMP with a dataset template and records its ID in the community's `data_management_plans` field.

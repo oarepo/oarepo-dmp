@@ -7,14 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, override
 
-from invenio_communities.errors import CommunityDeletedError
-from invenio_communities.proxies import current_communities
 from invenio_drafts_resources.services.records.components import ServiceComponent
 from invenio_i18n import gettext as _
-from invenio_pidstore.errors import PIDDoesNotExistError, ResolverError
-from invenio_records_resources.services.errors import RecordPermissionDeniedError
 from marshmallow import ValidationError
-from sqlalchemy.orm.exc import NoResultFound
 
 if TYPE_CHECKING:
     from flask_principal import Identity
@@ -23,24 +18,6 @@ if TYPE_CHECKING:
 
 class DMPCommunityComponent(ServiceComponent):
     """Store the canonical ID of the community to which the plan belongs."""
-
-    @override
-    def read(self, identity: Identity, **kwargs: Any) -> None:
-        """Require access to the owning community even for a direct record read."""
-        record = kwargs["record"]
-        community_id = record.get("community_id")
-        if not community_id:
-            raise RecordPermissionDeniedError(action_name="read", record=record)
-        try:
-            current_communities.service.read(identity, community_id)
-        except (
-            CommunityDeletedError,
-            PIDDoesNotExistError,
-            ResolverError,
-            NoResultFound,
-            RecordPermissionDeniedError,
-        ) as error:
-            raise RecordPermissionDeniedError(action_name="read", record=record) from error
 
     @override
     def create(

@@ -1,13 +1,21 @@
 # SPDX-FileCopyrightText: 2026 CESNET z.s.p.o.
 # SPDX-License-Identifier: MIT
 
-"""Persistent identifier configuration for data management plans."""
+"""Identifier configuration and canonical links for data management plans."""
 
 from __future__ import annotations
 
 from typing import Any, override
 
 from invenio_rdm_records.services.customizations import FromConfigPIDsProviders, FromConfigRequiredPIDs
+from invenio_records_resources.services.base.links import EndpointLink
+
+DMP_DETAIL_LINK = EndpointLink(
+    "oarepo_dmp.read",
+    params=["community_id", "dmp_id"],
+    vars=lambda record, values: values.update(community_id=record["community_id"], dmp_id=record.pid.pid_value),
+    when=lambda record, _context: record.get("community_id") and record.is_published,
+)
 
 
 class DMPPIDProviders(FromConfigPIDsProviders):

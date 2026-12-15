@@ -15,7 +15,6 @@ import pytest
 from flask_principal import AnonymousIdentity, Identity, UserNeed
 from invenio_access.permissions import any_user, authenticated_user, system_identity
 from invenio_accounts.proxies import current_datastore
-from invenio_communities.cli import communities as community_commands
 from invenio_communities.proxies import current_communities
 from invenio_db import db as database_session
 from invenio_db.uow import UnitOfWork
@@ -23,7 +22,6 @@ from invenio_pidstore.errors import PIDDoesNotExistError
 from invenio_rdm_records.proxies import current_rdm_records_service
 from invenio_records_resources.services.custom_fields import KeywordCF
 from invenio_records_resources.services.errors import PermissionDeniedError, RecordPermissionDeniedError
-from oarepo_rdm.oai.percolator import init_percolators
 
 from oarepo_dmp.communities import DMP_IDS_FIELD
 from oarepo_dmp.proxies import current_dmp
@@ -44,15 +42,6 @@ def app_config(app_config: dict[str, Any]) -> dict[str, Any]:
         RDM_USER_MODERATION_ENABLED=False,
     )
     return app_config
-
-
-@pytest.fixture(scope="module")
-def plans(appctx: Flask, dmp_vocabularies: Any) -> CommunityDMPService:
-    """Initialize the community index mappings and use the registered service."""
-    result = appctx.test_cli_runner().invoke(community_commands, ["custom-fields", "init"])
-    assert result.exit_code == 0, result.output
-    init_percolators()
-    return current_dmp.community_plans_service
 
 
 def _community_data(slug: str, *, visibility: str = "public") -> dict[str, Any]:
