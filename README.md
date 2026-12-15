@@ -8,29 +8,30 @@ Plans support an optional DOI through the instance's configured DOI providers. T
 
 Install `oarepo-dmp` in the instance's Python environment and initialize the database tables and search indices for the new model using the instance's usual OARepo setup. The normal `invenio rdm-records fixtures` command loads the `template` term along with the instance's other RDM data.
 
-On an existing instance with the `relationtypes` vocabulary, run this command before creating a DMP.
+On an existing instance with the `relationtypes` vocabulary, load the template term and initialize the community field mapping before creating a DMP.
 
 ```bash
 invenio rdm-records add-to-fixture dmp-vocabularies
+invenio communities custom-fields init -f data_management_plans
 ```
 
-The command adds `relationtypes/template` if needed. DataCite export uses `metadata.related_identifiers`. Dataset templates are stored in `metadata.related_resources` and have no DataCite relation type.
+The vocabulary fixture adds `relationtypes/template` if needed. DataCite export uses `metadata.related_identifiers`. Dataset templates are stored in `metadata.related_resources` and have no DataCite relation type.
 
 ## Verify the model in a local instance
 
-In `invenio shell`, replace `<community UUID>` with the UUID of an existing development community. This example publishes a DMP with a dataset template whose creator can be supplied later.
+In `invenio shell`, replace `<community UUID>` with the UUID of an existing development community. This publishes a DMP with a dataset template and records its ID in the community's `data_management_plans` field.
+
+Use `current_dmp.community_plans_service` for this example. If you publish through the DMP record service directly, register the resulting ID with `link_existing` as shown below.
 
 ```python
 from invenio_access.permissions import system_identity
-from invenio_db.uow import UnitOfWork
-from oarepo_runtime.proxies import current_runtime
+from invenio_communities.proxies import current_communities
 
-from oarepo_dmp.services.schema import DataManagementPlanSchema
+from oarepo_dmp.proxies import current_dmp
 
-service = current_runtime.models["dmp"].service
+service = current_dmp.community_plans_service
+community_id = "<community UUID>"
 payload = {
-    "community_id": "<community UUID>",
-    "files": {"enabled": False},
     "metadata": {
         "title": "Local DMP test",
         "description": "Retention and preservation of measurement data.",
@@ -47,13 +48,19 @@ payload = {
     },
 }
 
-with UnitOfWork() as uow:
-    draft = service.create(system_identity, payload, uow=uow)
-    if draft.errors:
-        raise ValueError(draft.errors)
-    published = service.publish(system_identity, draft.id, uow=uow)
-    uow.commit()
+plan = service.create(system_identity, community_id, payload)
+community = current_communities.service.read(system_identity, community_id)
+plan_ids = community.data["custom_fields"]["data_management_plans"]
+assert plan_ids.count(plan["id"]) == 1
+assert service.read(system_identity, community_id, plan["id"]) == plan
+print("New DMP ID:", plan["id"])
+print("Community DMP IDs:", plan_ids)
+```
 
-record = service.read(system_identity, published.id)
-DataManagementPlanSchema().dump(record.data)
+Reload `/api/communities/<community UUID>` to verify `custom_fields.data_management_plans` contains the printed IDs.
+
+For a plan published before the community service was introduced, link its existing public record ID to its owning community. Running this again preserves the same link.
+
+```python
+service.link_existing(system_identity, community_id, "<DMP ID>")
 ```

@@ -7,12 +7,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock
-from uuid import uuid4
 
 import pytest
 from invenio_access.permissions import system_identity
+from invenio_communities.proxies import current_communities
 from invenio_db.uow import UnitOfWork
-from invenio_rdm_records.fixtures import FixturesEngine
 from invenio_rdm_records.proxies import current_rdm_records_service
 from invenio_rdm_records.services.schemas.metadata import MetadataSchema
 from invenio_search.utils import build_alias_name
@@ -24,29 +23,7 @@ from oarepo_dmp.services.schema import DataManagementPlanSchema
 
 if TYPE_CHECKING:
     from flask import Flask
-
-
-@pytest.fixture
-def plan_data() -> dict[str, Any]:
-    """Provide a DMP with a creator and a template awaiting its own creator."""
-    return {
-        "community_id": str(uuid4()),
-        "files": {"enabled": False},
-        "metadata": {
-            "title": "Data management plan",
-            "description": "Retention and preservation of measurement data.",
-            "creators": [{"person_or_org": {"type": "organizational", "name": "Research group"}}],
-            "related_resources": [
-                {
-                    "title": "Measurement dataset",
-                    "relation_type": {"id": "template"},
-                    "resource_type": {"id": "dataset"},
-                    "description": "Hourly measurements.",
-                    "languages": [{"id": "ces"}],
-                },
-            ],
-        },
-    }
+    from invenio_rdm_records.fixtures import FixturesEngine
 
 
 @pytest.fixture
@@ -139,27 +116,20 @@ def test_published_plan_round_trip(
     dmp_service: Any,
     plan_data: dict[str, Any],
     ark_provider: Mock,
+    dmp_vocabularies: FixturesEngine,
 ) -> None:
     """Initialize the fixture twice, then publish, read and index a DMP."""
-    vocabularies.create_type(system_identity, "relationtypes", "rlt")
-    vocabularies.create_type(system_identity, "resourcetypes", "rsrct")
-    vocabularies.create_type(system_identity, "languages", "lng")
-    for vocabulary, term, title in (
-        ("relationtypes", "cites", "Cites"),
-        ("resourcetypes", "publication-datamanagementplan", "Data management plan"),
-        ("resourcetypes", "dataset", "Dataset"),
-        ("languages", "ces", "Czech"),
-    ):
-        vocabularies.create(system_identity, {"type": vocabulary, "id": term, "title": {"en": title}})
-
-    fixtures = FixturesEngine(system_identity)
-    fixtures.add_to("dmp-vocabularies")
     template_term = vocabularies.read(system_identity, ("relationtypes", "template")).data
-    fixtures.add_to("dmp-vocabularies")
+    dmp_vocabularies.add_to("dmp-vocabularies")
     assert vocabularies.read(system_identity, ("relationtypes", "template")).data == template_term
     assert template_term["title"] == {"cs": "Šablona", "en": "Template"}
     assert vocabularies.read(system_identity, ("relationtypes", "cites")).data["title"] == {"en": "Cites"}
 
+    community = current_communities.service.create(
+        system_identity,
+        {"slug": "dmp-schema-test", "metadata": {"title": "DMP test"}, "access": {"visibility": "public"}},
+    )
+    plan_data["community_id"] = community.id
     plan_data["is_data_management_plan"] = False
     with UnitOfWork() as uow:
         draft = dmp_service.create(system_identity, plan_data, uow=uow)
