@@ -51,6 +51,21 @@ curl --fail-with-body --include --header "Authorization: Bearer $REPO_TOKEN" \
 JSON
 ```
 
+## Create sample DMPs for deposit development
+
+Initialize the instance as described above, then run `scripts/create_sample_dmps.sh` with Bash, `curl` and `jq`. Use a personal access token for an account that can create communities. The script creates a public community and three published DMPs with four dataset templates, including templates with and without a creator.
+
+```bash
+export REPO_URL=https://localhost:5000
+export REPO_CA_CERT=/path/to/datarepo/docker/development.crt
+read -rs -p 'Repository token: ' REPO_TOKEN
+printf '\n'
+export REPO_TOKEN
+./scripts/create_sample_dmps.sh
+```
+
+Set `REPO_CA_CERT` when the instance uses a local development certificate. Each run uses a new slug by default. Set `DMP_COMMUNITY_SLUG` to choose an unused slug. The script prints the community URL, plan IDs and API collection URL. Sign in with the same account to select the community in the deposit form.
+
 ## Verify the model in a local instance
 
 In `invenio shell`, replace `<community UUID>` with the UUID of an existing development community. This publishes a DMP with a dataset template and records its ID in the community's `data_management_plans` field.
