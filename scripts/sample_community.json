@@ -1,0 +1,10 @@
+{
+  "slug": "dmp-demo",
+  "metadata": {
+    "title": "DMP deposit demo"
+  },
+  "access": {
+    "visibility": "public",
+    "record_submission_policy": "open"
+  }
+}

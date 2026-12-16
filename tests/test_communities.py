@@ -105,6 +105,16 @@ def test_plan_visibility_and_existing_links(
         assert not draft.errors
         existing = records.publish(system_identity, draft.id, uow=uow)
         uow.commit()
+    # Reproduce the stored metadata of a plan published before templates had names.
+    legacy = records.record_cls.pid.resolve(existing.id)
+    template = legacy["metadata"]["related_resources"][0]
+    legacy["metadata"] = {
+        **legacy["metadata"],
+        "related_resources": [{key: value for key, value in template.items() if key != "template_name"}],
+    }
+    legacy.commit()
+    database_session.session.commit()
+
     with pytest.raises(PIDDoesNotExistError):
         plans.read(system_identity, public.id, existing.id)
     with pytest.raises(PIDDoesNotExistError):
@@ -112,6 +122,11 @@ def test_plan_visibility_and_existing_links(
     plans.link_existing(system_identity, public.id, existing.id)
     plans.link_existing(system_identity, public.id, existing.id)
     assert communities.read(system_identity, public.id).data["custom_fields"][DMP_IDS_FIELD] == [existing.id]
+    response = appctx.test_client().get(f"/communities/{public.id}/data-management-plans/{existing.id}")
+    assert response.status_code == 200
+    existing_template = response.json["related_resources"][0]
+    assert existing_template["title"] == "Measurement dataset"
+    assert "template_name" not in existing_template
 
     restricted_plan = plans.create(
         system_identity, public.id, {**plan_data, "access": {"record": "restricted", "files": "restricted"}}

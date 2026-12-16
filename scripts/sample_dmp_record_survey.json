@@ -1,0 +1,17 @@
+{
+  "metadata": {
+    "title": "Survey data management plan",
+    "description": "Documentation and sharing of anonymized survey data.",
+    "creators": [{"person_or_org": {"type": "organizational", "name": "Demo Research Group"}}],
+    "related_resources": [
+      {
+        "template_name": "Questionnaire responses",
+        "title": "Anonymized questionnaire responses",
+        "resource_type": {"id": "dataset"},
+        "relation_type": {"id": "template"},
+        "description": "Responses, codebook and survey methodology.",
+        "version": "1.0"
+      }
+    ]
+  }
+}

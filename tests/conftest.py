@@ -74,6 +74,7 @@ def plan_data() -> dict[str, Any]:
             "creators": [{"person_or_org": {"type": "organizational", "name": "Research group"}}],
             "related_resources": [
                 {
+                    "template_name": "Measurement template",
                     "title": "Measurement dataset",
                     "relation_type": {"id": "template"},
                     "resource_type": {"id": "dataset"},

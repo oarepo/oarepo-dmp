@@ -39,18 +39,27 @@ class DMPMetadataValidation(Schema):
 
 
 class DMPRelatedResourceValidation(Schema):
-    """Allow a missing creator on dataset templates embedded in a DMP."""
+    """Validate template names and required metadata for other related resources."""
 
     @validates_schema
     def validate_related_resource(self, data: dict[str, Any], **_kwargs: Any) -> None:
-        """Apply the creator exception only to valid dataset templates."""
+        """Require a template name or the metadata of an ordinary related resource."""
         if "relation_type" not in data or "resource_type" not in data:
             return  # The fields together determine which creator rule applies to a partial input.
         if data["relation_type"].get("id") == TEMPLATE_RELATION_TYPE:
             if data["resource_type"].get("id") != "dataset":
                 raise ValidationError(_("A template must have the dataset resource type."), field_name="resource_type")
-        elif not data.get("creators"):
-            raise ValidationError(_("At least one creator is required."), field_name="creators")
+            if not data.get("template_name", "").strip():
+                raise ValidationError(_("A template name is required."), field_name="template_name")
+            return
+
+        errors = {}
+        if "title" not in data:
+            errors["title"] = [_("A title is required.")]
+        if not data.get("creators"):
+            errors["creators"] = [_("At least one creator is required.")]
+        if errors:
+            raise ValidationError(errors)
 
 
 class DataManagementPlanSchema(Schema):

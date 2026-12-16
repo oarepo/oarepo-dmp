@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "title": "Environmental monitoring plan",
+    "description": "Collection and retention of weather and water quality measurements.",
+    "creators": [{"person_or_org": {"type": "organizational", "name": "Demo Research Group"}}],
+    "related_resources": [
+      {
+        "template_name": "Weather station observations",
+        "resource_type": {"id": "dataset"},
+        "relation_type": {"id": "template"},
+        "description": "Hourly temperature, humidity and wind observations.",
+        "publisher": "Demo Environmental Observatory"
+      },
+      {
+        "template_name": "Water quality measurements",
+        "title": "Monthly water quality monitoring",
+        "resource_type": {"id": "dataset"},
+        "relation_type": {"id": "template"},
+        "description": "Monthly measurements of dissolved oxygen and pH.",
+        "publisher": "Demo Environmental Observatory",
+        "creators": [{"person_or_org": {"type": "organizational", "name": "Demo Water Lab"}}]
+      }
+    ]
+  }
+}

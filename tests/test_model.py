@@ -52,8 +52,9 @@ def ark_provider(appctx: Flask, monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 @pytest.mark.parametrize("empty_creators", [False, True])
 def test_template_accepts_missing_creators(dmp_service: Any, plan_data: dict[str, Any], empty_creators: bool) -> None:
-    """Both omitted and explicitly empty creators are valid for templates."""
+    """A named template can leave the dataset title and creators to the depositor."""
     template = plan_data["metadata"]["related_resources"][0]
+    template.pop("title")
     if empty_creators:
         template["creators"] = []
 
@@ -61,7 +62,10 @@ def test_template_accepts_missing_creators(dmp_service: Any, plan_data: dict[str
 
     assert not errors
     assert data["metadata"]["resource_type"] == {"id": "publication-datamanagementplan"}
-    assert not data["metadata"]["related_resources"][0].get("creators")
+    template = data["metadata"]["related_resources"][0]
+    assert template["template_name"] == "Measurement template"
+    assert "title" not in template
+    assert not template.get("creators")
 
 
 @pytest.mark.parametrize(
@@ -70,6 +74,7 @@ def test_template_accepts_missing_creators(dmp_service: Any, plan_data: dict[str
         ({"resource_type": {"id": "publication-article"}}, "resource_type"),
         ({"relation_type": {"id": "cites"}}, "creators"),
         ({"creators": [{}]}, "creators"),
+        ({"template_name": "  "}, "template_name"),
     ],
 )
 def test_invalid_related_resource(
@@ -97,10 +102,23 @@ def test_plan_requires_a_template(dmp_service: Any, plan_data: dict[str, Any]) -
     assert "related_resources" in error.value.messages["metadata"]
 
 
+def test_regular_related_resource_requires_title(dmp_service: Any, plan_data: dict[str, Any]) -> None:
+    """The title exception only applies to dataset templates."""
+    metadata = plan_data["metadata"]
+    metadata["related_resources"].append(
+        {"resource_type": {"id": "dataset"}, "relation_type": {"id": "cites"}, "creators": metadata["creators"]}
+    )
+
+    with pytest.raises(ValidationError) as error:
+        dmp_service.schema.load(plan_data)
+
+    assert "title" in error.value.messages["metadata"]["related_resources"][1]
+
+
 def test_dataset_requires_creators(plan_data: dict[str, Any]) -> None:
     """The standard dataset metadata schema still requires a creator."""
     template = plan_data["metadata"]["related_resources"][0]
-    dataset_metadata = {key: value for key, value in template.items() if key != "relation_type"}
+    dataset_metadata = {key: value for key, value in template.items() if key not in {"relation_type", "template_name"}}
     dataset_metadata["publication_date"] = "2026-12-10"
 
     with pytest.raises(ValidationError) as error:
@@ -152,6 +170,8 @@ def test_published_plan_round_trip(
     assert detail["abstract"] == plan_data["metadata"]["description"]
     assert detail["resource_type"]["id"] == "publication-datamanagementplan"
     template = detail["related_resources"][0]
+    assert template["template_name"] == "Measurement template"
+    assert template["title"] == "Measurement dataset"
     assert template["relation_type"] == {"id": "template", "title": template_term["title"]}
     assert template["description"] == "Hourly measurements."
     assert template["languages"][0]["id"] == "ces"
@@ -161,3 +181,4 @@ def test_published_plan_round_trip(
     document = search_clear.get(index=build_alias_name(record.index._name), id=str(record.id))["_source"]
     assert document["is_data_management_plan"] is True
     assert document["community_id"] == plan_data["community_id"]
+    assert document["metadata"]["related_resources"][0]["template_name"] == template["template_name"]

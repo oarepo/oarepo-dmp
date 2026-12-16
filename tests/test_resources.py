@@ -72,10 +72,19 @@ def test_community_plan_api(
     invalid = client.post(collection, json={"metadata": {"title": "No template"}}, headers=headers)
     assert invalid.status_code == 400
     assert "metadata.related_resources" in {error["field"] for error in invalid.json["errors"]}
-    assert client.get(collection).json["hits"]["total"] == 0
 
     metadata = plan_data["metadata"]
-    metadata["related_resources"].append({**metadata["related_resources"][0], "creators": metadata["creators"]})
+    template = metadata["related_resources"][0]
+    unnamed = {key: value for key, value in template.items() if key != "template_name"}
+    invalid = client.post(collection, json={"metadata": {**metadata, "related_resources": [unnamed]}}, headers=headers)
+    assert invalid.status_code == 400
+    assert "metadata.related_resources.0.template_name" in {error["field"] for error in invalid.json["errors"]}
+    assert client.get(collection).json["hits"]["total"] == 0
+
+    metadata["related_resources"].append(
+        {**template, "template_name": "Named dataset template", "creators": metadata["creators"]}
+    )
+    template.pop("title")
     with patch.object(OAIPIDProvider, "update", autospec=True, side_effect=OAIPIDProvider.update) as update_oai:
         created = client.post(
             "/communities/api-dmp/data-management-plans",
@@ -94,10 +103,14 @@ def test_community_plan_api(
     assert plan["abstract"] == metadata["description"]
     assert plan["resource_type"]["id"] == "publication-datamanagementplan"
     first, second = plan["related_resources"]
+    assert first["template_name"] == "Measurement template"
+    assert "title" not in first
     assert first["resource_type"]["id"] == "dataset"
     assert first["relation_type"]["id"] == "template"
     assert first["languages"][0]["id"] == "ces"
     assert "creators" not in first
+    assert second["template_name"] == "Named dataset template"
+    assert second["title"] == "Measurement dataset"
     assert second["creators"][0]["person_or_org"]["name"] == "Research group"
     assert client.get(detail).json == plan
     assert client.get(f"{collection}?page=1&size=1").json == {"hits": {"hits": [plan], "total": 1}}

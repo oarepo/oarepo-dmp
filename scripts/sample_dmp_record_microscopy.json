@@ -1,0 +1,17 @@
+{
+  "metadata": {
+    "title": "Microscopy data management plan",
+    "description": "Storage and annotation of microscopy images.",
+    "creators": [{"person_or_org": {"type": "organizational", "name": "Demo Research Group"}}],
+    "related_resources": [
+      {
+        "template_name": "Processed microscopy images",
+        "resource_type": {"id": "dataset"},
+        "relation_type": {"id": "template"},
+        "description": "Processed images and accompanying annotations.",
+        "publisher": "Demo Imaging Facility",
+        "publication_date": "2025-01-15"
+      }
+    ]
+  }
+}

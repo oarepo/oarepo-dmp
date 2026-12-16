@@ -17,9 +17,34 @@ invenio communities custom-fields init -f data_management_plans
 
 The vocabulary fixture adds `relationtypes/template` if needed. DataCite export uses `metadata.related_identifiers`. Dataset templates are stored in `metadata.related_resources` and have no DataCite relation type.
 
+### Upgrade existing DMP indices for template names
+
+If the DMP indices were created before `template_name` was added, extend their OpenSearch mappings before creating named templates. Run this in the instance's `invenio shell`.
+
+```python
+from invenio_search.proxies import current_search_client
+from invenio_search.utils import build_alias_name
+
+indices = [build_alias_name(name) for name in ("dmp-metadata-v1.0.0", "dmp-draft-metadata-v1.0.0")]
+current_search_client.indices.put_mapping(
+    index=",".join(indices),
+    body={
+        "properties": {
+            "metadata": {
+                "properties": {
+                    "related_resources": {"properties": {"template_name": {"type": "keyword", "ignore_above": 256}}}
+                }
+            }
+        }
+    },
+)
+```
+
 ## Use the community API
 
 Use the community UUID or slug in the URL. The collection returns visible plans in `hits.hits` and their count in `hits.total`. Change `page` or `size` to request another page.
+
+A new dataset template requires a non-blank `template_name` for the template picker. For existing templates without that field, use `title` as the label. The optional `title` on a template supplies a dataset title. When copying fields into a new dataset, keep `template_name` and `relation_type` in the DMP.
 
 If the local development certificate is issued for `localhost`, set `REPO_URL=https://localhost:5000`. Pass `--cacert` with the certificate path to each `curl` command. From the repository instance directory, that can be `--cacert docker/development.crt`.
 
@@ -41,7 +66,8 @@ curl --fail-with-body --include --header "Authorization: Bearer $REPO_TOKEN" \
     "creators": [{"person_or_org": {"type": "organizational", "name": "Research group"}}],
     "related_resources": [
       {
-        "title": "Measurement dataset",
+        "template_name": "Measurement dataset",
+        "description": "Hourly measurements.",
         "resource_type": {"id": "dataset"},
         "relation_type": {"id": "template"}
       }
@@ -53,18 +79,14 @@ JSON
 
 ## Create sample DMPs for deposit development
 
-Initialize the instance as described above, then run `scripts/create_sample_dmps.sh` with Bash, `curl` and `jq`. Use a personal access token for an account that can create communities. The script creates a public community and three published DMPs with four dataset templates, including templates with and without a creator.
+Initialize the local development instance as described above. Run the script from the `datarepo` directory so `./run.sh invenio` uses that instance. As in `datarepo/scripts/create_sample_record.sh`, the script sets up the demo account `test@test.com` with the `admin` role and creates an API token for it. The initial password for a new demo account is `testtest`.
 
 ```bash
-export REPO_URL=https://localhost:5000
-export REPO_CA_CERT=/path/to/datarepo/docker/development.crt
-read -rs -p 'Repository token: ' REPO_TOKEN
-printf '\n'
-export REPO_TOKEN
-./scripts/create_sample_dmps.sh
+cd /path/to/datarepo
+/path/to/oarepo-dmp/scripts/create_sample_dmps.sh
 ```
 
-Set `REPO_CA_CERT` when the instance uses a local development certificate. Each run uses a new slug by default. Set `DMP_COMMUNITY_SLUG` to choose an unused slug. The script prints the community URL, plan IDs and API collection URL. Sign in with the same account to select the community in the deposit form.
+The script uses Bash, `curl` and `jq`. It reads `scripts/sample_community.json` and the `scripts/sample_dmp_record*.json` files in this checkout to create a public community and three published DMPs with four dataset templates. It uses `curl -k` for requests to the development instance. `REPO_URL` defaults to `https://localhost:5000`. Each run uses a new slug by default. Set `DMP_COMMUNITY_SLUG` to choose an unused slug. The script prints the community URL, plan IDs and API collection URL.
 
 ## Verify the model in a local instance
 
@@ -89,7 +111,8 @@ payload = {
         ],
         "related_resources": [
             {
-                "title": "Measurement dataset",
+                "template_name": "Measurement dataset",
+                "description": "Hourly measurements.",
                 "resource_type": {"id": "dataset"},
                 "relation_type": {"id": "template"},
             },

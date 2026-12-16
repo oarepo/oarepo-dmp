@@ -55,9 +55,14 @@ DMPRelatedResource:
       type: vocabulary
       vocabulary-type: relationtypes
       required: true
+    template_name:
+      type: keyword
+      label:
+        en: Template name
+        cs: Název šablony
     title:
       type: RDMTitle
-      required: true
+      min_length: 1
     description:
       type: RDMDescription
       marshmallow_field_class: marshmallow_utils.fields.SanitizedHTML
